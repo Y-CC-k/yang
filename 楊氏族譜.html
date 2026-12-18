@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>楊氏族譜 · 世系樹狀圖</title>
+<style>
+  :root {
+    --paper: #f6f1e6;
+    --card: #fffdf8;
+    --ink: #2a251e;
+    --muted: #857b6b;
+    --line: #d8ccb7;
+    --line-strong: #c4b49a;
+    --accent: #9a3b2c;
+    --accent-ink: #7d2f23;
+    --accent-soft: #f5e5df;
+    --teal: #315f57;
+    --mark: #f6d98d;
+    --serif: "Noto Serif TC", "Source Han Serif TC", "Songti TC", "PMingLiU", "MingLiU", serif;
+    --sans: "Noto Sans TC", "Source Han Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--serif);
+    line-height: 1.65;
+    background:
+      radial-gradient(1100px 480px at 50% -120px, #fffaf0 0%, rgba(255,250,240,0) 62%),
+      linear-gradient(180deg, #f7f2e8 0%, #f1eadc 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: .5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.055'/></svg>");
+  }
+
+  /* ── 頁首 ───────────────────────────── */
+  .masthead { text-align: center; padding: clamp(30px, 6vw, 58px) 20px 22px; }
+  .seal {
+    margin: 0 auto 18px;
+    width: 58px; height: 58px;
+    display: grid; place-items: center;
+    background: var(--accent);
+    color: #fff8ef;
+    font-family: var(--serif);
+    font-size: 32px;
+    border-radius: 9px;
+    transform: rotate(-2deg);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.28), 0 6px 16px -8px rgba(125,47,35,.55);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(30px, 6vw, 44px);
+    font-weight: 600;
+    letter-spacing: .34em;
+    text-indent: .34em;
+  }
+  .subtitle {
+    margin: 8px 0 0;
+    color: var(--accent);
+    letter-spacing: .5em;
+    text-indent: .5em;
+    font-size: 13px;
+  }
+  .meta {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    letter-spacing: .06em;
+  }
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    list-style: none; padding: 0; margin: 18px 0 0;
+  }
+  .chips li {
+    font-family: var(--sans); font-size: 12px; color: var(--muted);
+    border: 1px solid var(--line);
+    background: rgba(255,253,248,.6);
+    padding: 3px 11px;
+    border-radius: 999px;
+  }
+
+  /* ── 工具列 ─────────────────────────── */
+  .toolbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap;
+    padding: 10px clamp(12px, 4vw, 24px);
+    background: rgba(246,241,230,.84);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .search {
+    position: relative;
+    display: flex; align-items: center; gap: 8px;
+    flex: 1 1 300px; max-width: 440px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 14px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .search:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(154,59,44,.12);
+  }
+  .search svg { flex: none; opacity: .45; }
+  .search input {
+    border: 0; outline: 0; background: transparent;
+    font: 14px var(--sans);
+    color: var(--ink);
+    width: 100%;
+  }
+  .search input::placeholder { color: #a89e8e; }
+  .count { font: 12px var(--sans); color: var(--accent); white-space: nowrap; }
+  .actions { display: flex; gap: 8px; }
+  .actions button {
+    font: 13px var(--sans);
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: border-color .2s, color .2s, transform .2s;
+  }
+  .actions button:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  .actions button:active { transform: translateY(0); }
+
+  /* ── 版面 ───────────────────────────── */
+  .wrap { max-width: 880px; margin: 0 auto; padding: 26px clamp(14px, 4vw, 28px) 56px; }
+  .legend { font: 12px var(--sans); color: var(--muted); margin: 4px 0 18px; letter-spacing: .04em; }
+  .legend b { color: var(--accent); font-weight: 600; }
+
+  /* ── 樹 ─────────────────────────────── */
+  .tree { font-size: 15px; }
+  .tree ul { list-style: none; margin: 0; padding: 0; }
+  .node { position: relative; list-style: none; }
+  .node > .row { display: flex; align-items: flex-start; gap: 8px; }
+
+  .toggle {
+    flex: none;
+    width: 26px; height: 26px;
+    margin-top: 13px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--card);
+    color: var(--muted);
+    font: 15px/1 var(--sans);
+    display: grid; place-items: center;
+    cursor: pointer;
+    transition: border-color .2s, color .2s, background .2s, transform .2s;
+  }
+  .toggle:hover { border-color: var(--accent); color: var(--accent); background: #fff; transform: scale(1.06); }
+  .node.open > .row > .toggle {
+    color: var(--accent);
+    border-color: rgba(154,59,44,.45);
+    background: var(--accent-soft);
+  }
+  .toggle-spacer { flex: none; width: 26px; }
+
+  .card {
+    flex: 1; min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px 11px;
+    box-shadow: 0 1px 0 rgba(42,37,30,.03);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .card:hover {
+    border-color: var(--line-strong);
+    box-shadow: 0 4px 14px -8px rgba(42,37,30,.28);
+  }
+  .head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  .name { font-size: 17px; font-weight: 600; letter-spacing: .06em; }
+  .node.female .name { color: #8d4a5c; }
+
+  .gen {
+    --g: var(--teal);
+    flex: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--g);
+    color: var(--g);
+    font: 600 11px/1 var(--sans);
+    display: inline-grid; place-items: center;
+    transform: translateY(1px);
+  }
+  .tag {
+    font: 11px var(--sans);
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border: 1px solid rgba(154,59,44,.25);
+    letter-spacing: .04em;
+  }
+  .flag {
+    font: 11px var(--sans);
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: #efe9dc;
+    color: #6f6452;
+    border: 1px solid var(--line);
+  }
+  .flag.war { background: #e9eff1; color: #41606b; border-color: #c8d8dd; }
+  .flag.adopted { background: #f4ecf4; color: #7d5378; border-color: #e0cfe0; }
+  .flag.early { background: #f2efe6; color: #7d7361; }
+
+  .sub { font-size: 13.5px; color: #5f574a; margin-top: 2px; }
+  .sub .muted { color: var(--muted); font-size: 12px; }
+  .life {
+    font: 12.5px var(--sans);
+    color: var(--muted);
+    margin-top: 3px;
+    display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline;
+  }
+  .life .years { color: #5f574a; letter-spacing: .03em; }
+  .life .era { font-size: 11.5px; opacity: .8; }
+  .note {
+    margin: 7px 0 0;
+    font-size: 12.5px;
+    color: #6d6456;
+    line-height: 1.75;
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .record {
+    margin-top: 8px;
+    padding: 8px 11px 9px;
+    background: #faf6ec;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+  }
+  .record-label {
+    display: block;
+    font: 10.5px var(--sans);
+    letter-spacing: .2em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .record p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.8;
+    color: #5f574a;
+  }
+  .record p + p { margin-top: 3px; }
+
+  /* 連線與收合 */
+  .branch {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .32s ease;
+  }
+  .node.open > .branch { grid-template-rows: 1fr; }
+  .children {
+    overflow: hidden;
+    min-height: 0;
+    margin-left: 13px;
+    padding-top: 8px;
+    position: relative;
+  }
+  .children::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0;
+    height: 8px;
+    border-left: 1.5px solid var(--line);
+  }
+  .children > .node { padding-left: 30px; padding-top: 8px; }
+  .children > .node::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    border-left: 1.5px solid var(--line);
+  }
+  .children > .node:last-child::before { bottom: auto; height: 34px; }
+  .children > .node::after {
+    content: "";
+    position: absolute;
+    left: 0; top: 34px;
+    width: 22px;
+    border-top: 1.5px solid var(--line);
+  }
+
+  /* 搜尋狀態 */
+  .node > .row { transition: opacity .25s, filter .25s; }
+  .node.dim > .row { opacity: .26; filter: grayscale(1); }
+  .node.hit > .row > .card {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(154,59,44,.13);
+  }
+  mark {
+    background: var(--mark);
+    color: inherit;
+    padding: 0 1px;
+    border-radius: 2px;
+  }
+
+  /* ── 別名 ───────────────────────────── */
+  .alias { font: 12px var(--sans); color: var(--muted); letter-spacing: .04em; }
+
+  /* ── 附註 ───────────────────────────── */
+  .notes { margin-top: 42px; display: grid; gap: 10px; }
+  details.note-card {
+    background: rgba(255,253,248,.66);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+  summary {
+    cursor: pointer;
+    font: 13px var(--sans);
+    color: #5f574a;
+    letter-spacing: .05em;
+  }
+  summary::marker { color: var(--accent); }
+  details ul { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: #6d6456; line-height: 1.85; }
+  details li::marker { color: var(--line-strong); }
+  details p { margin: 10px 0 0; font-size: 13px; color: #6d6456; }
+  a {
+    color: var(--accent);
+    text-decoration-color: rgba(154,59,44,.35);
+    text-underline-offset: 3px;
+  }
+  a:hover { text-decoration-color: var(--accent); }
+
+  footer {
+    text-align: center;
+    padding: 26px 20px 52px;
+    color: var(--muted);
+    font: 12px var(--sans);
+    letter-spacing: .16em;
+  }
+  footer .dot { color: var(--accent); margin: 0 8px; }
+
+  /* ── 響應式 ─────────────────────────── */
+  @media (max-width: 560px) {
+    .tree { font-size: 14px; }
+    .toggle, .toggle-spacer { width: 22px; }
+    .toggle { height: 22px; margin-top: 12px; font-size: 14px; }
+    .children { margin-left: 10px; }
+    .children > .node { padding-left: 20px; }
+    .children > .node::after { width: 14px; }
+    .card { padding: 9px 12px 10px; }
+    .name { font-size: 16px; }
+    .actions button { padding: 7px 13px; }
+  }
+
+  /* ── 列印 ───────────────────────────── */
+  @media print {
+    body { background: #fff; }
+    body::before { display: none; }
+    .toolbar { display: none; }
+    .branch { grid-template-rows: 1fr !important; }
+    .card { box-shadow: none; break-inside: avoid; }
+    .node, details { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="seal" aria-hidden="true">楊</div>
+  <h1>楊氏族譜</h1>
+  <p class="subtitle">世系樹狀圖</p>
+  <p class="meta">福建銀同 → 臺灣清水甲七庄</p>
+  <ul class="chips">
+    <li>原居福建銀同</li>
+    <li>開臺先祖 石公（1802–1851）</li>
+    <li>台中清水甲七庄</li>
+  </ul>
+</header>
+
+<div class="toolbar" role="search">
+  <label class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="搜尋姓名、配偶或記事…" autocomplete="off" aria-label="搜尋族譜">
+    <span class="count" id="count" aria-live="polite"></span>
+  </label>
+  <div class="actions">
+    <button id="expandAll" type="button">展開全部</button>
+    <button id="collapseAll" type="button">收合全部</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <p class="legend">數字徽章代表來臺世代：<b>1</b>＝石公（開臺先祖），依原譜「來臺第 N 代」標記。點圓形按鈕可展開或收合各房。</p>
+
+  <section id="tree" class="tree" aria-label="楊氏世系樹"></section>
+
+  <section class="notes" aria-label="附註">
+    <details class="note-card" open>
+      <summary>原譜轉錄說明</summary>
+      <ul>
+        <li>本頁依《楊氏族譜》四張照片（封面＋三頁內頁）辨識轉錄整理。</li>
+        <li>原譜底部頁碼與內容順序不同（2、3、1）：頁二末「清交公…9月21日」接頁三首「未時，仙逝於民國15年…」。</li>
+        <li>少數字跡難辨（如「生手公」的「手」、「汪氏足」的「足」、「顏氏區」的「區」），以最接近讀法轉錄；如有原譜可再核對。</li>
+        <li>封面所記「台灣省台中縣清水鎮甲七庄」，今為台中市清水區。</li>
+      </ul>
+    </details>
+
+    <details class="note-card">
+      <summary>延伸參考</summary>
+      <p>國家圖書館「臺灣華文電子書庫」另收有《楊氏族譜》（楊氏族譜編輯委員會、新遠東），可線上瀏覽對照：<a href="https://taiwanebook.ncl.edu.tw/zh-tw/book/PHHCC-R046090/reader" target="_blank" rel="noopener">PHHCC-R046090</a>。同名族譜眾多，是否為同一版本仍須比對原書。</p>
+    </details>
+  </section>
+</main>
+
+<footer>楊氏族譜<span class="dot">·</span>世系樹狀圖</footer>
+
+<noscript><p style="text-align:center;color:#857b6b">此頁需要 JavaScript 才能展開世系樹。</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 世代配色 */
+  const GEN_COLORS = {
+    1: '#2f5d57', 2: '#4a6a52', 3: '#6f6a41',
+    4: '#8a5a3a', 5: '#94402f', 6: '#6d4a63', 7: '#4e5a6e'
+  };
+
+  /* 世系資料（依原譜轉錄） */
+  const TREE_DATA = {
+    name: '生手公', sub: '娶 許氏', subLife: '1700–1741',
+    life: '1697–1762', era: '康熙36年–乾隆27年', age: '享年66',
+    record: [
+      '生於康熙36年（丁丑年、西元1697年）10月13日巳時，仙逝於乾隆27年（壬午年、西元1762年）10月18日戌時，享年66歲。',
+      '娶許氏為室。許氏生於康熙39年（庚辰年、西元1700年）1月22日酉時，仙逝於乾隆6年（辛酉年、西元1741年）4月15日酉時，享年42歲。'
+    ],
+    open: true,
+    children: [{
+      name: '雙對公', sub: '娶 王氏', subLife: '1726–1765',
+      life: '1732–1804', era: '雍正10年–嘉慶9年', age: '享年72',
+      record: [
+        '生於雍正10年（壬子年、西元1732年）9月3日辰時，仙逝於嘉慶9年（甲子年、西元1804年）9月5日巳時，享年72歲。',
+        '娶王氏為室。王氏生於雍正4年（丙午年、西元1726年）2月20日巳時，仙逝於乾隆30年（乙酉年、西元1765年）5月10日申時，享年40歲。'
+      ],
+      open: true,
+      children: [
+        {
+          name: '福生公', sub: '娶 陳氏', subLife: '1770–1846',
+          life: '1758–1806', era: '乾隆23年–嘉慶11年', age: '享年49',
+          record: [
+            '生於乾隆23年（戊寅年、西元1758年）4月23日寅時，仙逝於嘉慶11年（丙寅年、西元1806年）3月11日未時，享年49歲。',
+            '娶陳氏為室。陳氏生於乾隆35年（庚寅年、西元1770年）1月14日吉時，仙逝於道光26年（丙午年、西元1846年）5月1日辰時，享年77歲。'
+          ]
+        },
+        {
+          name: '文良公', sub: '娶 張氏', subLife: '1773–1827',
+          life: '1761–1808', era: '乾隆26年–嘉慶13年', age: '享年48',
+          record: [
+            '生於乾隆26年（辛巳年、西元1761年）3月4日丑時，仙逝於嘉慶13年（戊辰年、西元1808年）5月19日卯時，享年48歲。',
+            '娶張氏為室。張氏生於乾隆38年（癸巳年、西元1773年）7月21日酉時，仙逝於道光7年（丁亥年、西元1827年）5月26日未時，享年55歲。'
+          ],
+          open: true,
+          children: [{
+            name: '石公', gen: 1, tag: '開臺先祖', open: true,
+            sub: '娶 汪氏足 · 續娶 陳氏乘', subLife: '汪氏 1810–1830 · 陳氏 1812–1889',
+            life: '1802–1851', era: '嘉慶7年–咸豐元年', age: '享年50',
+            record: [
+              '生於嘉慶7年（壬戌年、西元1802年）7月29日辰時，仙逝於咸豐元年（辛亥年、西元1851年）9月12日亥時，享年50歲。',
+              '娶汪氏足為室。汪氏生於嘉慶15年（庚午年、西元1810年）6月12日巳時，仙逝於道光10年（庚寅年、西元1830年）9月3日寅時，享年21歲。',
+              '續娶陳氏乘為室。陳氏生於嘉慶17年（壬申年、西元1812年）8月11日辰時，仙逝於光緒15年（己丑年、西元1889年）11月10日寅時，享年78歲。'
+            ],
+            note: '東遷臺灣，經居新竹、清水高美、鹿寮、社口，務農維生。汪氏墓地被洪水流失。汪氏祖先祭祀之權，連同鹿寮桃仔寮山一支，曾遭日籍管理員蔡家霸佔，後由鹿寮蔡家於重陽節祭拜。',
+            children: [
+              {
+                name: '章公', gen: 2, open: true,
+                sub: '娶 紀氏蕊', subLife: '1833–1860',
+                life: '1827–1911', era: '道光7年–宣統3年（明治44年）', age: '享年85',
+                record: [
+                  '生於道光7年（丁亥年、西元1827年）7月5日卯時，仙逝於宣統3年（辛亥年、西元1911年、明治44年）3月12日辰時，享年85歲。',
+                  '娶紀氏蕊為室。紀氏生於道光13年（癸巳年、西元1833年）12月11日戌時，仙逝於咸豐10年（庚申年、西元1860年）12月20日卯時，享年28歲。'
+                ],
+                children: [
+                  {
+                    name: '萬居公', gen: 3,
+                    children: [
+                      {
+                        name: '清俊公', gen: 4,
+                        children: [
+                          { name: '江海', gen: 5 }, { name: '江波', gen: 5 },
+                          { name: '江欽', gen: 5 }, { name: '江煙', gen: 5 },
+                          { name: '江錫', gen: 5 }
+                        ]
+                      },
+                      {
+                        name: '清火公', gen: 4,
+                        children: [{ name: '江魁', gen: 5 }, { name: '江湖', gen: 5 }]
+                      }
+                    ]
+                  },
+                  {
+                    name: '水泉公', gen: 3, open: true,
+                    sub: '娶 蔡氏素', subLife: '1865–1918',
+                    life: '1859–1929', era: '咸豐9年–民國18年（昭和4年）', age: '享年71',
+                    record: [
+                      '生於咸豐9年（己未年、西元1859年）6月2日吉時，仙逝於民國18年（己巳年、西元1929年、昭和4年）6月20日申時，享年71歲。',
+                      '娶蔡氏素為室。蔡氏生於同治4年（乙丑年、西元1865年）6月27日卯時，仙逝於民國7年（戊午年、西元1918年、大正7年）10月5日辰時，享年54歲。'
+                    ],
+                    children: [
+                      {
+                        name: '清交公', gen: 4, open: true,
+                        sub: '娶 顏氏區', subLife: '1884–1969',
+                        life: '1884–1926', era: '光緒10年–民國15年（昭和元年）', age: '享年43',
+                        record: [
+                          '生於光緒10年（甲申年、西元1884年、明治17年）9月21日未時，仙逝於民國15年（丙寅年、西元1926年、昭和元年）7月10日卯時，享年43歲。',
+                          '娶顏氏區為室。顏氏生於光緒10年（甲申年、西元1884年、明治17年）12月29日卯時，仙逝於民國58年（己酉年、西元1969年）11月15日酉時，享年87歲（已過冬至日，加算一歲）。'
+                        ],
+                        children: [
+                          {
+                            name: '成嘉公', gen: 5,
+                            children: [{ name: '崑龍', gen: 6 }]
+                          },
+                          {
+                            name: '聲公', alias: '緣公', gen: 5,
+                            sub: '娶 陳氏周市', subLife: '1910–1988 · 享年79',
+                            life: '1910–1995', era: '宣統2年–民國84年', age: '享年86',
+                            record: [
+                              '生於宣統2年（庚戌年、西元1910年、明治43年）3月25日（農曆2月6日）吉時，卒於民國84年（乙亥年、西元1995年）2月12日（農曆正月14日）子時，享年86歲。',
+                              '娶陳氏周市為妻。陳氏生於宣統2年（庚戌年、西元1910年、明治43年）10月16日（農曆9月13日）吉時，卒於民國77年（戊辰年、西元1988年）5月21日（農曆4月6日）巳時，享年79歲。'
+                            ],
+                            children: [
+                              { name: '阿鑫', gen: 6, sub: '娶 陳錦發' },
+                              { name: '錫旋', gen: 6, sub: '娶 陳彩琴' },
+                              {
+                                name: '森松', gen: 6, sub: '娶 蔣素華',
+                                children: [
+                                  { name: '騏瑞', gen: 7 },
+                                  { name: '騏駸', gen: 7 },
+                                  { name: '騏祐', gen: 7 }
+                                ]
+                              },
+                              { name: '銘鏞', gen: 6 },
+                              { name: '雪', gen: 6, female: true, sub: '適 陳培欽' },
+                              { name: '梅', gen: 6, female: true, sub: '適 林茂雄 · 李俊憲' },
+                              { name: '連珠', gen: 6, female: true }
+                            ]
+                          },
+                          { name: '金公', gen: 5 },
+                          {
+                            name: '福公', gen: 5, flag: '二戰',
+                            note: '被日軍徵召參加第二次世界大戰，於澎湖遭美軍空襲時死於防空壕內，葬於澎湖馬公第一公墓。民國47年，錫旋與其父聲公赴澎湖遷靈骨回清水，安葬於清水牛罵頭山第一公墓。'
+                          },
+                          { name: '有財公', gen: 5 },
+                          {
+                            name: '龍彩', gen: 5, flags: ['過繼', '早殤'],
+                            note: '過繼給天賜公作螟蛉子。年幼無知，三歲時誤觸電源，被電插頭電死，卒於當年農曆4月24日。'
+                          },
+                          { name: '妹', gen: 5, female: true, sub: '適 蔡貽傳' },
+                          { name: '玉', gen: 5, female: true, sub: '適 蔡添財' }
+                        ]
+                      },
+                      {
+                        name: '樹公', gen: 4,
+                        children: [{ name: '立', gen: 5 }]
+                      },
+                      {
+                        name: '天賜公', gen: 4,
+                        children: [
+                          { name: '聯文', gen: 5 },
+                          {
+                            name: '龍彩', gen: 5, flag: '過繼',
+                            note: '由清交公一房過繼，作天賜公螟蛉子。'
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                name: '法公', gen: 2,
+                children: [{ name: '老進公', gen: 3 }, { name: '茂松公', gen: 3 }]
+              },
+              {
+                name: '傳公', gen: 2,
+                children: [{ name: '萬德公', gen: 3 }]
+              }
+            ]
+          }]
+        }
+      ]
+    }]
+  };
+
+  /* ── 小工具 ─────────────────────────── */
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  function markHTML(text, q) {
+    const safe = esc(text);
+    if (!q) return safe;
+    const needle = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    try {
+      return safe.replace(new RegExp(needle, 'gi'), (m) => '<mark>' + m + '</mark>');
+    } catch (e) {
+      return safe;
+    }
+  }
+
+  const genBadge = (n) => n
+    ? '<span class="gen" style="--g:' + (GEN_COLORS[n] || '#315f57') + '" title="來臺第' + n + '代" aria-label="來臺第' + n + '代">' + n + '</span>'
+    : '';
+
+  function flagsHTML(node) {
+    const list = node.flags || (node.flag ? [node.flag] : []);
+    const cls = { '二戰': 'war', '過繼': 'adopted', '早殤': 'early' };
+    return list.map((f) => '<span class="flag ' + (cls[f] || '') + '">' + esc(f) + '</span>').join('');
+  }
+
+  function cardHTML(node) {
+    const subBlock = (node.sub || node.subLife)
+      ? '<div class="sub">' +
+          (node.sub ? '<span class="sub-text" data-raw="' + esc(node.sub) + '">' + esc(node.sub) + '</span>' : '') +
+          (node.subLife ? ' <span class="muted">（' + esc(node.subLife) + '）</span>' : '') +
+        '</div>'
+      : '';
+    const lifeBlock = node.life
+      ? '<div class="life"><span class="years">' + esc(node.life) + '</span>' +
+        (node.age ? '<span>· ' + esc(node.age) + '</span>' : '') +
+        (node.era ? '<span class="era">（' + esc(node.era) + '）</span>' : '') +
+        '</div>'
+      : '';
+    const rec = node.record ? (Array.isArray(node.record) ? node.record : [node.record]) : [];
+    const recordBlock = rec.length
+      ? '<div class="record"><span class="record-label">原譜紀錄</span>' +
+        rec.map((t) => '<p>' + esc(t) + '</p>').join('') +
+        '</div>'
+      : '';
+    return '<div class="head">' +
+        '<span class="name" data-raw="' + esc(node.name) + '">' + esc(node.name) + '</span>' +
+        (node.alias ? '<span class="alias" data-raw="又名 ' + esc(node.alias) + '">又名 ' + esc(node.alias) + '</span>' : '') +
+        genBadge(node.gen) +
+        (node.tag ? '<span class="tag">' + esc(node.tag) + '</span>' : '') +
+        flagsHTML(node) +
+      '</div>' +
+      subBlock + lifeBlock + recordBlock +
+      (node.note ? '<p class="note">' + esc(node.note) + '</p>' : '');
+  }
+
+  /* ── 建立樹 ─────────────────────────── */
+  function renderNode(node) {
+    const li = document.createElement('li');
+    li.className = 'node';
+    if (node.female) li.classList.add('female');
+
+    const hasKids = Array.isArray(node.children) && node.children.length > 0;
+    if (hasKids) li.classList.add('has-children');
+
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    if (hasKids) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toggle';
+      btn.setAttribute('aria-expanded', node.open ? 'true' : 'false');
+      btn.setAttribute('aria-label', '展開或收合 ' + node.name + ' 的子嗣');
+      btn.textContent = node.open ? '−' : '+';
+      row.appendChild(btn);
+    } else {
+      const sp = document.createElement('span');
+      sp.className = 'toggle-spacer';
+      row.appendChild(sp);
+    }
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = cardHTML(node);
+    row.appendChild(card);
+    li.appendChild(row);
+
+    if (hasKids) {
+      const branch = document.createElement('div');
+      branch.className = 'branch';
+      const ul = document.createElement('ul');
+      ul.className = 'children';
+      node.children.forEach((child) => ul.appendChild(renderNode(child)));
+      branch.appendChild(ul);
+      li.appendChild(branch);
+      if (node.open) li.classList.add('open');
+    }
+
+    li._node = node;
+    return li;
+  }
+
+  const treeEl = document.getElementById('tree');
+  const rootLi = renderNode(TREE_DATA);
+  treeEl.appendChild(rootLi);
+
+  /* ── 收合 ───────────────────────────── */
+  function setExpanded(li, open) {
+    if (!li.classList.contains('has-children')) return;
+    li.classList.toggle('open', open);
+    const btn = li.querySelector(':scope > .row > .toggle');
+    if (btn) {
+      btn.textContent = open ? '−' : '+';
+      btn.setAttribute('aria-expanded', String(open));
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.toggle');
+    if (!btn) return;
+    const li = btn.closest('.node');
+    if (li) setExpanded(li, !li.classList.contains('open'));
+  });
+
+  document.getElementById('expandAll').addEventListener('click', () => {
+    document.querySelectorAll('.node').forEach((li) => setExpanded(li, true));
+  });
+  document.getElementById('collapseAll').addEventListener('click', () => {
+    document.querySelectorAll('.node').forEach((li) => setExpanded(li, li === rootLi));
+  });
+
+  /* ── 搜尋 ───────────────────────────── */
+  const qInput = document.getElementById('q');
+  const countEl = document.getElementById('count');
+  let snapshot = null;
+
+  function captureState() {
+    return Array.prototype.map.call(document.querySelectorAll('.node'), (li) => [
+      li, li.classList.contains('open')
+    ]);
+  }
+
+  function resetMarks() {
+    document.querySelectorAll('[data-raw]').forEach((el) => {
+      el.innerHTML = esc(el.dataset.raw);
+    });
+  }
+
+  function runSearch(raw) {
+    const q = raw.trim();
+    const nodes = Array.prototype.slice.call(document.querySelectorAll('.node'));
+
+    if (!q) {
+      countEl.textContent = '';
+      nodes.forEach((li) => li.classList.remove('dim', 'hit'));
+      resetMarks();
+      if (snapshot) {
+        snapshot.forEach(([li, open]) => setExpanded(li, open));
+        snapshot = null;
+      } else {
+        nodes.forEach((li) => setExpanded(li, !!(li._node && li._node.open)));
+      }
+      return;
+    }
+
+    if (!snapshot) snapshot = captureState();
+    const needle = q.toLowerCase();
+    let count = 0;
+
+    function visit(li) {
+      const node = li._node || {};
+      const recText = node.record ? (Array.isArray(node.record) ? node.record : [node.record]) : [];
+      const texts = [node.name, node.alias, node.sub, node.note, ...recText].filter(Boolean);
+      const self = texts.some((t) => String(t).toLowerCase().indexOf(needle) !== -1);
+
+      let below = 0;
+      li.querySelectorAll(':scope > .branch > .children > .node').forEach((child) => {
+        below += visit(child);
+      });
+
+      const total = below + (self ? 1 : 0);
+      li.classList.toggle('dim', total === 0);
+      li.classList.toggle('hit', self);
+
+      if (self) count++;
+
+      const nameEl = li.querySelector(':scope > .row .name');
+      const aliasEl = li.querySelector(':scope > .row .alias');
+      const subEl = li.querySelector(':scope > .row .sub-text');
+      if (nameEl) nameEl.innerHTML = self ? markHTML(nameEl.dataset.raw, q) : esc(nameEl.dataset.raw);
+      if (aliasEl) aliasEl.innerHTML = self ? markHTML(aliasEl.dataset.raw, q) : esc(aliasEl.dataset.raw);
+      if (subEl) subEl.innerHTML = self ? markHTML(subEl.dataset.raw, q) : esc(subEl.dataset.raw);
+
+      if (below > 0) setExpanded(li, true);
+      return total;
+    }
+
+    visit(rootLi);
+    countEl.textContent = count ? '找到 ' + count + ' 位' : '查無相符記載';
+  }
+
+  qInput.addEventListener('input', () => runSearch(qInput.value));
+  qInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      qInput.value = '';
+      runSearch('');
+      qInput.blur();
+    }
+  });
+})();
+</script>
+</body>
+</html>
